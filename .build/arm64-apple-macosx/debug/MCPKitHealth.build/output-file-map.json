@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/master.swiftdeps"
+  },
+  "/Users/levi/life/projects/sandbox/mcpkit-ios/Sources/MCPKitHealth/HealthTools.swift": {
+    "dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/HealthTools.d",
+    "object": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/HealthTools.swift.o",
+    "swiftmodule": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/HealthTools~partial.swiftmodule",
+    "swift-dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/HealthTools.swiftdeps",
+    "diagnostics": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitHealth.build/HealthTools.dia"
+  }
+}

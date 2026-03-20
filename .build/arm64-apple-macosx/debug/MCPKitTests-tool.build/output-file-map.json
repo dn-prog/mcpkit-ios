@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/master.swiftdeps"
+  },
+  "/Users/levi/life/projects/sandbox/mcpkit-ios/Tests/MCPKitTests/MCPKitTests.swift": {
+    "dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/MCPKitTests.d",
+    "object": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/MCPKitTests.swift.o",
+    "swiftmodule": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/MCPKitTests~partial.swiftmodule",
+    "swift-dependencies": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/MCPKitTests.swiftdeps",
+    "diagnostics": "/Users/levi/life/projects/sandbox/mcpkit-ios/.build/arm64-apple-macosx/debug/MCPKitTests-tool.build/MCPKitTests.dia"
+  }
+}
