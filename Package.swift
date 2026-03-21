@@ -12,6 +12,7 @@ let package = Package(
     products: [
         .library(name: "MCPKit", targets: ["MCPKit"]),
         .library(name: "MCPKitHealth", targets: ["MCPKitHealth"]),
+        .executable(name: "RunTests", targets: ["RunTests"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
@@ -38,10 +39,16 @@ let package = Package(
             dependencies: ["MCPKit"]
         ),
         
-        // Tests
+        // Test runner executable
+        .executableTarget(
+            name: "RunTests",
+            dependencies: ["MCPKit", "MCPKitHealth"]
+        ),
+        
+        // Unit tests
         .testTarget(
             name: "MCPKitTests",
-            dependencies: ["MCPKit", "MCPKitMacros"]
+            dependencies: ["MCPKit", "MCPKitMacros", "MCPKitHealth"]
         ),
     ]
 )

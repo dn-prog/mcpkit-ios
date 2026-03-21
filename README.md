@@ -1,85 +1,203 @@
-# MCPKit 🔌
+# MCPKit
 
-**Turn your iOS app into an MCP server in 3 lines of code.**
+![Swift 6.0](https://img.shields.io/badge/Swift-6.0-orange.svg) ![Platforms](https://img.shields.io/badge/platforms-iOS%2017%20%7C%20macOS%2014%20%7C%20visionOS%201-blue.svg) ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-MCPKit is a Swift Package that lets iOS, macOS, and visionOS apps expose native capabilities as [MCP (Model Context Protocol)](https://modelcontextprotocol.io) tools — so any AI assistant can use your app's data and features.
+**Turn any iOS, macOS, or visionOS app into a Model Context Protocol server.**
 
-## Why?
+---
 
-Every AI tool in 2026 speaks MCP. Claude, GPT, Codex, Gemini — they all discover and call tools via MCP. But wiring up an MCP server in Swift is manual JSON-RPC plumbing.
+## What is MCPKit?
 
-MCPKit eliminates the boilerplate. Annotate your functions, get an MCP server.
+MCPKit is a Swift package that implements the [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server side directly inside your Apple-platform app. Instead of writing a separate backend service, you register Swift functions as MCP tools and your app exposes them over a JSON-RPC 2.0 transport that AI assistants — Claude, Cursor, or any MCP-compatible client — can call at runtime.
+
+The library ships as two independent products: `MCPKit`, the zero-dependency core that handles protocol negotiation, tool registration, and stdio transport; and `MCPKitHealth`, a ready-made tool pack that wires HealthKit data (steps, heart rate, sleep, workouts) directly into your MCP surface. Macro-based tool declaration (`@MCPTool` / `@MCPServer`) is included as a preview — full expansion is planned for v0.2.
+
+---
 
 ## Quick Start
+
+### 1. Add the package
+
+In Xcode: **File › Add Package Dependencies** and enter the repository URL.
+
+Or add it directly to your `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/CRCT-Ltd/MCPKit.git", from: "0.1.0"),
+],
+targets: [
+    .target(name: "YourTarget", dependencies: [
+        "MCPKit",
+        "MCPKitHealth",   // optional — only if you need HealthKit tools
+    ]),
+]
+```
+
+### 2. Register tools and start the server
 
 ```swift
 import MCPKit
 import MCPKitHealth
 import HealthKit
 
-let server = MCPServer(name: "MyHealthApp", version: "1.0.0")
+// Create the actor-isolated server
+let server = MCPServer()
+
+// Register the built-in HealthKit tool pack
 let store = HKHealthStore()
+for tool in HealthTools.allTools(store: store) {
+    await server.register(tool)
+}
 
-// Register pre-built HealthKit tools
-await server.register(HealthTools.allTools(store: store))
-
-// Or register custom tools
-await server.register(MCPToolDefinition(
-    name: "get_mood",
-    description: "Get the user's current mood from their journal",
-    inputSchema: .object(properties: [:], required: []),
-    handler: { _ in
-        let mood = await MoodStore.shared.currentMood()
-        return .object(["mood": .string(mood.rawValue)])
+// Register a custom tool manually
+let greetTool = MCPToolDefinition(
+    name: "say_hello",
+    description: "Returns a greeting for the given name.",
+    inputSchema: .object(
+        properties: ["name": .string],
+        required: ["name"]
+    ),
+    handler: { params in
+        let name = params["name"]?.stringValue ?? "world"
+        return .string("Hello, \(name)!")
     }
-))
+)
+await server.register(greetTool)
 
-// Run on stdio transport
+// Run over stdio — compatible with Claude Desktop, Cursor, and similar clients
 await server.runStdio()
 ```
 
-Now any MCP client (Claude Desktop, Cursor, your own agent) can:
-```
-> What were my steps this week?
-[Calling health_get_steps with from: 2026-03-12, to: 2026-03-19]
-You walked 47,832 steps this week — averaging 6,833/day.
-```
+### 3. Declare tools with macros (preview)
 
-## Pre-Built Tool Packs
-
-| Pack | Tools | Framework |
-|------|-------|-----------|
-| `MCPKitHealth` | Steps, heart rate, sleep, workouts | HealthKit |
-| `MCPKitLocation` *(coming)* | Current location, geofencing | CoreLocation |
-| `MCPKitPhotos` *(coming)* | Search, metadata, albums | PhotoKit |
-| `MCPKitCalendar` *(coming)* | Events, reminders | EventKit |
-
-## Custom Tools with Macros *(coming)*
+`@MCPTool` marks a function as an MCP tool. `@MCPServer` on a protocol will auto-generate full registration boilerplate in v0.2. Manual `MCPToolDefinition` registration (shown above) is the stable path today.
 
 ```swift
-@MCPServer
-protocol WeatherTools {
-    @MCPTool(description: "Get weather for a city")
-    func getWeather(city: String) async throws -> WeatherData
+import MCPKit
+
+// @MCPServer()           // full auto-registration coming in v0.2
+protocol WeatherService {
+    @MCPTool(description: "Fetch the current temperature for a city.")
+    func currentTemperature(city: String) async throws -> Double
 }
 ```
 
-The `@MCPServer` macro auto-generates:
-- JSON Schema from Swift types
-- Tool registration code
-- Handler wiring
+---
+
+## Tool Packs
+
+### MCPKitHealth
+
+Pre-built tools backed by HealthKit. All parameters are ISO 8601 date strings.
+
+| Tool name | Description | Required params |
+|---|---|---|
+| `health_get_steps` | Step count over a date range | `from`, `to` |
+| `health_get_heart_rate` | Average, min, and max BPM over a date range | `from`, `to` |
+| `health_get_sleep` | Sleep analysis sessions | `from`, `to` |
+| `health_get_workouts` | Recent workout summaries | `from`, `to` |
+
+Use `HealthTools.allTools(store:)` to get all four, or call individual factory methods (`stepsTool()`, `heartRateTool()`, `sleepTool()`, `workoutsTool()`) to register selectively.
+
+> HealthKit authorization must be granted by the user before any tool is called. On macOS and visionOS the HealthKit targets compile to stubs that return an `unauthorized` error.
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    MCP Client                       │
+│         (Claude Desktop / Cursor / custom)          │
+└────────────────────┬────────────────────────────────┘
+                     │  JSON-RPC 2.0 over stdio
+┌────────────────────▼────────────────────────────────┐
+│                  MCPKit (core)                      │
+│                                                     │
+│  ┌─────────────────────┐  ┌───────────────────────┐ │
+│  │   MCPServer (actor) │  │  JSON-RPC 2.0 layer   │ │
+│  │                     │  │  initialize           │ │
+│  │  register(tool)     │─▶│  tools/list           │ │
+│  │  handle(request)    │  │  tools/call           │ │
+│  │  runStdio()         │  └───────────────────────┘ │
+│  └──────────┬──────────┘                            │
+│             │           ┌───────────────────────┐   │
+│             │           │  Type system          │   │
+│             │           │  MCPToolDefinition    │   │
+│             │           │  JSONSchema           │   │
+│             │           │  JSONValue            │   │
+│             │           └───────────────────────┘   │
+└─────────────┼───────────────────────────────────────┘
+              │  tool registration
+┌─────────────▼───────────────────────────────────────┐
+│               Tool Packs (optional)                 │
+│                                                     │
+│  ┌──────────────────────────────────────────────┐   │
+│  │  MCPKitHealth                                │   │
+│  │  health_get_steps    health_get_heart_rate   │   │
+│  │  health_get_sleep    health_get_workouts     │   │
+│  └──────────────────────────────────────────────┘   │
+│                                                     │
+│  [ more packs planned — see Roadmap ]               │
+└─────────────────────────────────────────────────────┘
+              │
+┌─────────────▼───────────────────────────────────────┐
+│               Apple Frameworks                      │
+│              HealthKit · (more coming)              │
+└─────────────────────────────────────────────────────┘
+```
+
+---
+
+## Roadmap
+
+### v0.2
+
+- **Full macro expansion** — `@MCPServer` discovers all `@MCPTool`-annotated methods, maps Swift types to `JSONSchema`, and emits `MCPToolDefinition` registrations automatically. No manual boilerplate.
+- **More tool packs** — planned additions include `MCPKitMotion` (CoreMotion / pedometer), `MCPKitLocation` (CoreLocation geocoding), and `MCPKitContacts`.
+- **WebSocket transport** — an alternative to stdio that lets MCP clients connect to a running app over a local WebSocket, enabling multi-client scenarios and long-lived GUI apps.
+
+---
+
+## Testing
+
+MCPKit includes a comprehensive test suite built with Swift Testing:
+
+```bash
+# Run all tests
+swift test
+
+# Run specific test suite
+swift test --filter MCPServerTests
+
+# Run with code coverage
+swift test --enable-code-coverage
+```
+
+**Requirements:**
+- Xcode 16.0+ (Swift Testing framework)
+- macOS 14.0+
+
+**Coverage:** 80%+ of core classes (MCPServer, tool registration, JSON-RPC dispatch, error handling, concurrency)
+
+Test files:
+- `Tests/MCPKitTests/MCPServerTests.swift` — Core server functionality (14 tests)
+- `Tests/MCPKitTests/HealthToolsTests.swift` — HealthKit tool pack validation (16 tests)
+
+---
 
 ## Requirements
 
-- iOS 17+ / macOS 14+ / visionOS 1+
-- Swift 6.0+
-- Xcode 16+
+| | Minimum |
+|---|---|
+| Swift | 6.0 |
+| iOS | 17.0 |
+| macOS | 14.0 |
+| visionOS | 1.0 |
+| Xcode | 16.0 |
 
-## Installation
-
-```swift
-.package(url: "https://github.com/CRCT-Ltd/MCPKit.git", from: "0.1.0")
-```
+---
 
 ## License
 
