@@ -24,7 +24,7 @@ Or add it directly to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/CRCT-Ltd/MCPKit.git", from: "0.1.0"),
+    .package(url: "https://github.com/dn-prog/mcpkit-ios.git", from: "0.1.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
