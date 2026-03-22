@@ -3,6 +3,7 @@
 [![Swift 6.0](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://swift.org)
 [![Platforms](https://img.shields.io/badge/platforms-iOS%2017%20%7C%20macOS%2014%20%7C%20visionOS%201-blue.svg)](https://developer.apple.com)
 [![SPM Compatible](https://img.shields.io/badge/SPM-compatible-brightgreen.svg)](https://swift.org/package-manager)
+[![CI](https://github.com/dn-prog/mcpkit-ios/actions/workflows/ci.yml/badge.svg)](https://github.com/dn-prog/mcpkit-ios/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![GitHub stars](https://img.shields.io/github/stars/dn-prog/mcpkit-ios?style=social)](https://github.com/dn-prog/mcpkit-ios/stargazers)
 
