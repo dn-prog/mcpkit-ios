@@ -1,0 +1,31 @@
+// MCPKit — Protocol Buffer definitions for MCP over gRPC
+// Copyright © 2026 NOCTA DEV LLC. MIT License.
+
+syntax = "proto3";
+
+package mcpkit;
+
+// MCP Service - bidirectional streaming JSON-RPC 2.0
+service MCPService {
+  // Bidirectional streaming of JSON-RPC messages
+  rpc Stream(stream MCPMessage) returns (stream MCPMessage);
+}
+
+// Wrapper for JSON-RPC messages
+message MCPMessage {
+  // JSON-serialized JSON-RPC 2.0 request or response
+  string json_payload = 1;
+  
+  // Message ID for correlation (optional)
+  string message_id = 2;
+  
+  // Message type hint
+  MessageType type = 3;
+}
+
+enum MessageType {
+  MESSAGE_TYPE_UNSPECIFIED = 0;
+  MESSAGE_TYPE_REQUEST = 1;
+  MESSAGE_TYPE_RESPONSE = 2;
+  MESSAGE_TYPE_NOTIFICATION = 3;
+}

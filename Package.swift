@@ -16,12 +16,16 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
+        .package(url: "https://github.com/grpc/grpc-swift.git", from: "1.23.0"),
     ],
     targets: [
         // Core framework
         .target(
             name: "MCPKit",
-            dependencies: ["MCPKitMacros"]
+            dependencies: [
+                "MCPKitMacros",
+                .product(name: "GRPC", package: "grpc-swift"),
+            ]
         ),
         
         // Macro implementations
@@ -48,7 +52,8 @@ let package = Package(
         // Unit tests
         .testTarget(
             name: "MCPKitTests",
-            dependencies: ["MCPKit", "MCPKitMacros", "MCPKitHealth"]
+            dependencies: ["MCPKit", "MCPKitMacros", "MCPKitHealth"],
+            resources: [.copy("TransportTests/README.md")]
         ),
     ]
 )

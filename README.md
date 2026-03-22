@@ -109,6 +109,111 @@ Use `HealthTools.allTools(store:)` to get all four, or call individual factory m
 
 ---
 
+## Transports
+
+MCPKit supports multiple transport layers for different deployment scenarios:
+
+### stdio Transport (Default)
+
+Standard input/output transport for CLI-based MCP clients like Claude Desktop and Cursor.
+
+```swift
+let server = MCPServer()
+// ... register tools ...
+await server.runStdio()
+```
+
+### WebSocket Transport
+
+Real-time bidirectional communication over WebSocket. Supports TLS, automatic reconnection, and heartbeat monitoring.
+
+```swift
+import MCPKit
+
+let config = WebSocketTransportConfig.secure(
+    url: URL(string: "wss://mcp.example.com")!,
+    authToken: "your-token-here"
+)
+let transport = WebSocketTransport(config: config)
+
+try await transport.connect()
+
+let request = JSONRPCRequest(
+    jsonrpc: "2.0",
+    id: .int(1),
+    method: "tools/list",
+    params: nil
+)
+
+let response = try await transport.send(request)
+print(response)
+
+try await transport.disconnect()
+```
+
+**Features:**
+- TLS/SSL encryption with certificate validation
+- Automatic reconnection with exponential backoff
+- Heartbeat/ping-pong for connection health
+- Custom headers for authentication
+- Request timeout handling
+
+### gRPC Transport
+
+High-performance bidirectional streaming using Protocol Buffers. Ideal for production deployments requiring efficiency and type safety.
+
+```swift
+import MCPKit
+
+let config = GRPCTransportConfig.secure(
+    host: "mcp.example.com",
+    port: 443,
+    metadata: ["authorization": "Bearer token123"]
+)
+let transport = GRPCTransport(config: config)
+
+try await transport.connect()
+
+let request = JSONRPCRequest(
+    jsonrpc: "2.0",
+    id: .int(1),
+    method: "tools/list",
+    params: nil
+)
+
+let response = try await transport.send(request)
+print(response)
+
+try await transport.disconnect()
+```
+
+**Features:**
+- Protocol Buffers for efficient serialization
+- Bidirectional streaming
+- TLS with mutual authentication support
+- Connection keepalive
+- Custom metadata (headers)
+- HTTP/2 multiplexing
+
+**Important:** The gRPC transport requires generated Protocol Buffer code. To use it:
+
+1. Install the Protocol Buffer compiler and gRPC Swift plugin:
+```bash
+brew install protobuf
+brew install swift-protobuf grpc-swift
+```
+
+2. Generate Swift code from the proto definition:
+```bash
+protoc --swift_out=. --grpc-swift_out=. Sources/MCPKit/Protos/mcp.proto
+```
+
+3. Add the generated files to your project.
+
+4. The transport will use the generated `Mcpkit_MCPServiceAsyncClient` for communication.
+
+---
+
 ## Architecture
 
 ```
